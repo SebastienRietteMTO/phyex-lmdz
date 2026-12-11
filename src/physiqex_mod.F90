@@ -39,9 +39,10 @@ MODULE physiqex_mod
    !   lorsque la distribution (noeuds/procs) sera différente. Cette variable est utile pour déterminer
    !   un critère CFL pour la sédimentation des précipitations. Il suffit donc d'avoir une valeur
    !   approchante.
-   ! * Certains ALLOCATABLE sont en klev, d'autres en klev+2. Il est possible de changer ceci mais il faut gérer
-   !   les recopies pour que les params voient des tableaux en klev+2 (en effectuant des recopies des
-   !   niveaux extrêmes comme fait pour le vent par exemple)
+   ! * Les tableaux passés à PHYEX n'ont que les klev niveaux physiques (pas de niveau non physique
+   !   sous le sol ni au dessus du sommet du modèle) : la turbulence doit être appelée avec
+   !   CTURBDIM='1DIM' (version de PHYEX où la partie verticale de TURB n'a plus besoin des
+   !   niveaux non physiques)
    ! * L'eau tombée en surface (précipitations, sédimentation du nuage, terme de dépôt) se trouve dans
    !   les variables ZINPRC, ZINPRR, ZINPRS, ZINPRG
    !
@@ -243,50 +244,50 @@ MODULE physiqex_mod
       INTEGER, PARAMETER       :: KRR=6, KRRL=2, KRRI=3, KSV=0
       INTEGER                  :: JRR
       ! Time-State variables and Sources variables
-      REAL, DIMENSION(klon,klev+2)     ::  ZUT, ZVT ! wind component on klev+2
-      REAL, DIMENSION(klon,klev+2)     ::  ZPABST   ! absolute pressure
-      REAL, DIMENSION(klon,klev+2,KRR) ::  ZRX,ZRXS,ZRXS0 ! qx and source of q from LMDZ to rt
-      REAL, DIMENSION(klon,klev+2)     ::  ZRHOD    ! rho_dry
-      REAL, DIMENSION(klon,klev+2,0)   ::  ZSVT     ! passive scal. var.
-      REAL, DIMENSION(klon,klev+2)     :: PWT ! vertical wind velocity (used only for diagnostic)
-      REAL, DIMENSION(klon,klev+2) ::  ZRUS,ZRVS,ZRWS,ZRTHS,ZRTKES ! sources of momentum, conservative potential temperature, Turb. Kin. Energy
-      REAL, DIMENSION(KLON,KLEV+2) :: ZTHETAS !tendency
-      REAL, DIMENSION(KLON,KLEV+2) :: ZTHETAS0
-      REAL, DIMENSION(KLON,KLEV+2) :: ZTKES
-      REAL, DIMENSION(KLON,KLEV+2) :: ZTKES0
+      REAL, DIMENSION(klon,klev)     ::  ZUT, ZVT ! wind components
+      REAL, DIMENSION(klon,klev)     ::  ZPABST   ! absolute pressure
+      REAL, DIMENSION(klon,klev,KRR) ::  ZRX,ZRXS,ZRXS0 ! qx and source of q from LMDZ to rt
+      REAL, DIMENSION(klon,klev)     ::  ZRHOD    ! rho_dry
+      REAL, DIMENSION(klon,klev,0)   ::  ZSVT     ! passive scal. var.
+      REAL, DIMENSION(klon,klev)     :: PWT ! vertical wind velocity (used only for diagnostic)
+      REAL, DIMENSION(klon,klev) ::  ZRUS,ZRVS,ZRWS,ZRTHS,ZRTKES ! sources of momentum, conservative potential temperature, Turb. Kin. Energy
+      REAL, DIMENSION(KLON,KLEV) :: ZTHETAS !tendency
+      REAL, DIMENSION(KLON,KLEV) :: ZTHETAS0
+      REAL, DIMENSION(KLON,KLEV) :: ZTKES
+      REAL, DIMENSION(KLON,KLEV) :: ZTKES0
       ! Source terms for all water kinds, PRRS(:,:,:,1) is used for the conservative ! mixing ratio
-      REAL, DIMENSION(klon,klev+2,KRR) ::  ZRRS
-      REAL, DIMENSION(klon,klev+2)   ::  PTHVREF  ! Virtual Potential Temperature of the reference state
+      REAL, DIMENSION(klon,klev,KRR) ::  ZRRS
+      REAL, DIMENSION(klon,klev)   ::  PTHVREF  ! Virtual Potential Temperature of the reference state
       ! Adjustment variables
-      REAL, DIMENSION(KLON,KLEV+2) :: zqdm !1-qt=1/(1+rt)
-      REAL, DIMENSION(KLON,KLEV+2) :: zqt !mixing ratio and total specifiq content
-      REAL, DIMENSION(KLON,KLEV+2) :: ZTHETA, ZEXN !theta and exner function
-      REAL, DIMENSION(KLON,KLEV+2) :: zz_mass !altitude above ground of mass points
-      REAL, DIMENSION(KLON,KLEV+2) :: zz_flux !altitude above ground of flux points
-      REAL, DIMENSION(KLON,KLEV+2) :: zdzm !distance between two consecutive mass points (expressed on flux points)
-      REAL, DIMENSION(KLON,KLEV+2) :: zdzf !distance between two consecutive flux points (expressed on mass points)
+      REAL, DIMENSION(KLON,KLEV) :: zqdm !1-qt=1/(1+rt)
+      REAL, DIMENSION(KLON,KLEV) :: zqt !mixing ratio and total specifiq content
+      REAL, DIMENSION(KLON,KLEV) :: ZTHETA, ZEXN !theta and exner function
+      REAL, DIMENSION(KLON,KLEV) :: zz_mass !altitude above ground of mass points
+      REAL, DIMENSION(KLON,KLEV) :: zz_flux !altitude above ground of flux points
+      REAL, DIMENSION(KLON,KLEV) :: zdzm !distance between two consecutive mass points (expressed on flux points)
+      REAL, DIMENSION(KLON,KLEV) :: zdzf !distance between two consecutive flux points (expressed on mass points)
       REAL, DIMENSION(KLON) :: zs !surface orography
       REAL, DIMENSION(KLON) :: zsigqsat !coeff for the extra term for s variance
       REAL, DIMENSION(0) :: ZMFCONV
-      REAL, DIMENSION(KLON,KLEV+2) :: ZICLDFR, ZWCLDFR, ZSSIO, ZSSIU, ZIFR, ZICE_CLD_WGT !used only in HIRLAM config
-      REAL, DIMENSION(KLON,KLEV+2) :: ZSRC ! bar(s'rc')
-      REAL, DIMENSION(KLON,KLEV+2) :: ZCLDFR !cloud fraction
-      REAL, DIMENSION(KLON,KLEV+2) :: ZHLC_HRC, ZHLC_HCF, ZHLI_HRI, ZHLI_HCF !subgrid autoconversion
+      REAL, DIMENSION(KLON,KLEV) :: ZICLDFR, ZWCLDFR, ZSSIO, ZSSIU, ZIFR, ZICE_CLD_WGT !used only in HIRLAM config
+      REAL, DIMENSION(KLON,KLEV) :: ZSRC ! bar(s'rc')
+      REAL, DIMENSION(KLON,KLEV) :: ZCLDFR !cloud fraction
+      REAL, DIMENSION(KLON,KLEV) :: ZHLC_HRC, ZHLC_HCF, ZHLI_HRI, ZHLI_HCF !subgrid autoconversion
       ! Rain_ice variables
       REAL :: ZDZMIN
-      REAL, DIMENSION(klon, klev+2) :: ZCIT !ice concentration
+      REAL, DIMENSION(klon, klev) :: ZCIT !ice concentration
       REAL, DIMENSION(klon) :: ZINPRC, ZINPRR, ZINPRS, ZINPRG !precipitation flux at ground
-      REAL, DIMENSION(klon, klev+2) :: ZEVAP3D !evaporation (diag)
-      REAL, DIMENSION(klon, klev+2) :: ZRAINFR
+      REAL, DIMENSION(klon, klev) :: ZEVAP3D !evaporation (diag)
+      REAL, DIMENSION(klon, klev) :: ZRAINFR
       REAL, DIMENSION(klon) :: ZINDEP !deposition flux, already contained in ZINPRC
       REAL, DIMENSION(klon)         :: ZSEA, ZTOWN !sea and town fractions in the frid cell
       ! Turbulence variables
-      REAL, DIMENSION(klon,klev+2)  ::  PDXX,PDYY,PDZX,PDZY ! metric coefficients
-      REAL, DIMENSION(klon,klev+2)  ::  PZZ       !  physical distance between 2 succesive grid points along the K direction
+      REAL, DIMENSION(klon,klev)  ::  PDXX,PDYY,PDZX,PDZY ! metric coefficients
+      REAL, DIMENSION(klon,klev)  ::  PZZ       !  physical distance between 2 succesive grid points along the K direction
       REAL, DIMENSION(klon)         ::  PDIRCOSXW, PDIRCOSYW, PDIRCOSZW ! Director Cosinus along x, y and z directions at surface w-point
       REAL, DIMENSION(klon)         ::  PCOSSLOPE       ! cosinus of the angle between i and the slope vector
       REAL, DIMENSION(klon)         ::  PSINSLOPE       ! sinus of the angle   between i and the slope vector
-      REAL, DIMENSION(klon,klev+2)  ::  PRHODJ   ! dry density * Grid size
+      REAL, DIMENSION(klon,klev)  ::  PRHODJ   ! dry density * Grid size
       REAL, DIMENSION(0,0)          ::  MFMOIST  ! moist mass flux dual scheme
       REAL, DIMENSION(0,0,0)        ::  PHGRADLEO   ! horizontal gradients
       REAL, DIMENSION(0,0,0)        ::  PHGRADGOG
@@ -294,49 +295,49 @@ MODULE physiqex_mod
       REAL, DIMENSION(klon,0)       ::  PSFSV ! normal surface fluxes of Scalar var. KSV=0
       REAL, DIMENSION(klon)         ::  ZBL_DEPTH  ! BL height for TOMS
       REAL, DIMENSION(klon)         ::  ZSBL_DEPTH ! SBL depth for RMC01
-      REAL, DIMENSION(klon,klev+2)  ::  ZCEI ! Cloud Entrainment instability index to emphasize localy turbulent fluxes
-      REAL, DIMENSION(klon,klev+2,0)::  ZRSVS ! Source terms for all passive scalar variables
-      REAL, DIMENSION(klon,klev+2)  ::  ZFLXZTHVMF ! MF contribution for vert. turb. transport used in the buoy. prod. of TKE
-      REAL, DIMENSION(klon,klev+2)  ::  ZWTH       ! heat flux
-      REAL, DIMENSION(klon,klev+2)  ::  ZWRC       ! cloud water flux
-      REAL, DIMENSION(klon,klev+2,0)::  ZWSV       ! scalar flux
-      REAL, DIMENSION(klon,klev+2)  ::  ZTP        ! Thermal TKE production (MassFlux + turb)
-      REAL, DIMENSION(klon,klev+2)  ::  ZDP        ! Dynamic TKE production
-      REAL, DIMENSION(klon,klev+2)  ::  ZTDIFF     ! Diffusion TKE term
-      REAL, DIMENSION(klon,klev+2)  ::  ZTDISS     ! Dissipation TKE term
+      REAL, DIMENSION(klon,klev)  ::  ZCEI ! Cloud Entrainment instability index to emphasize localy turbulent fluxes
+      REAL, DIMENSION(klon,klev,0)::  ZRSVS ! Source terms for all passive scalar variables
+      REAL, DIMENSION(klon,klev)  ::  ZFLXZTHVMF ! MF contribution for vert. turb. transport used in the buoy. prod. of TKE
+      REAL, DIMENSION(klon,klev)  ::  ZWTH       ! heat flux
+      REAL, DIMENSION(klon,klev)  ::  ZWRC       ! cloud water flux
+      REAL, DIMENSION(klon,klev,0)::  ZWSV       ! scalar flux
+      REAL, DIMENSION(klon,klev)  ::  ZTP        ! Thermal TKE production (MassFlux + turb)
+      REAL, DIMENSION(klon,klev)  ::  ZDP        ! Dynamic TKE production
+      REAL, DIMENSION(klon,klev)  ::  ZTDIFF     ! Diffusion TKE term
+      REAL, DIMENSION(klon,klev)  ::  ZTDISS     ! Dissipation TKE term
       REAL, DIMENSION(0,0)          ::  PLENGTHM, PLENGTHH ! length scale from vdfexcu (HARMONIE-AROME)
       REAL :: ZTHVREFZIKB ! for electricity scheme interface
-      REAL, DIMENSION(klon,klev+2)  ::  ZDXX,ZDYY,ZDZX,ZDZY,ZZZ
+      REAL, DIMENSION(klon,klev)  ::  ZDXX,ZDYY,ZDZX,ZDZY,ZZZ
       REAL, DIMENSION(klon)         ::  ZDIRCOSXW,ZDIRCOSYW,ZDIRCOSZW,ZCOSSLOPE,ZSINSLOPE
       REAL, DIMENSION(klon)         ::  ZSEA_UCU, ZSEA_VCU ! oceanic surface current
       ! Shallow variables 
-      REAL, DIMENSION(klon,klev+2) ::  PDUDT_MF     ! tendency of U   by massflux scheme
-      REAL, DIMENSION(klon,klev+2) ::  PDVDT_MF     ! tendency of V   by massflux scheme
-      REAL, DIMENSION(klon,klev+2) ::  PDTHLDT_MF   ! tendency of thl by massflux scheme
-      REAL, DIMENSION(klon,klev+2) ::  PDRTDT_MF    ! tendency of rt  by massflux scheme
-      REAL, DIMENSION(klon,klev+2,KSV)::  PDSVDT_MF    ! tendency of Sv  by massflux scheme
-      REAL, DIMENSION(klon,klev+2) ::  PDTKEDT_MF   ! tendency of TKE by massflux scheme
-      REAL, DIMENSION(klon,klev+2) ::  PSIGMF
-      REAL, DIMENSION(klon,klev+2) ::  ZFLXZTHMF
-      REAL, DIMENSION(klon,klev+2) ::  ZFLXZRMF
-      REAL, DIMENSION(klon,klev+2) ::  ZFLXZUMF
-      REAL, DIMENSION(klon,klev+2) ::  ZFLXZVMF
-      REAL, DIMENSION(klon,klev+2) ::  ZFLXZTKEMF
-      REAL, DIMENSION(klon,klev+2) ::  PTHL_UP   ! Thl updraft characteristics
-      REAL, DIMENSION(klon,klev+2) ::  PRT_UP    ! Rt  updraft characteristics
-      REAL, DIMENSION(klon,klev+2) ::  PRV_UP    ! Vapor updraft characteristics
-      REAL, DIMENSION(klon,klev+2) ::  PU_UP     ! U wind updraft characteristics
-      REAL, DIMENSION(klon,klev+2) ::  PV_UP     ! V wind updraft characteristics
-      REAL, DIMENSION(klon,klev+2) ::  PTKE_UP   ! TKE updraft characteristics
-      REAL, DIMENSION(klon,klev+2) ::  PRC_UP    ! cloud content updraft characteristics
-      REAL, DIMENSION(klon,klev+2) ::  PRI_UP    ! ice content   updraft characteristics
-      REAL, DIMENSION(klon,klev+2) ::  PTHV_UP   ! Thv   updraft characteristics
-      REAL, DIMENSION(klon,klev+2) ::  PW_UP     ! vertical speed updraft characteristics
-      REAL, DIMENSION(klon,klev+2) ::  PFRAC_UP  ! updraft fraction
-      REAL, DIMENSION(klon,klev+2) ::  PEMF      ! updraft mass flux
-      REAL, DIMENSION(klon,klev+2) ::  PDETR     ! updraft detrainment
-      REAL, DIMENSION(klon,klev+2) ::  PENTR     ! updraft entrainment
-      REAL, DIMENSION(klon,klev+2) ::  ZTAUFUNC
+      REAL, DIMENSION(klon,klev) ::  PDUDT_MF     ! tendency of U   by massflux scheme
+      REAL, DIMENSION(klon,klev) ::  PDVDT_MF     ! tendency of V   by massflux scheme
+      REAL, DIMENSION(klon,klev) ::  PDTHLDT_MF   ! tendency of thl by massflux scheme
+      REAL, DIMENSION(klon,klev) ::  PDRTDT_MF    ! tendency of rt  by massflux scheme
+      REAL, DIMENSION(klon,klev,KSV)::  PDSVDT_MF    ! tendency of Sv  by massflux scheme
+      REAL, DIMENSION(klon,klev) ::  PDTKEDT_MF   ! tendency of TKE by massflux scheme
+      REAL, DIMENSION(klon,klev) ::  PSIGMF
+      REAL, DIMENSION(klon,klev) ::  ZFLXZTHMF
+      REAL, DIMENSION(klon,klev) ::  ZFLXZRMF
+      REAL, DIMENSION(klon,klev) ::  ZFLXZUMF
+      REAL, DIMENSION(klon,klev) ::  ZFLXZVMF
+      REAL, DIMENSION(klon,klev) ::  ZFLXZTKEMF
+      REAL, DIMENSION(klon,klev) ::  PTHL_UP   ! Thl updraft characteristics
+      REAL, DIMENSION(klon,klev) ::  PRT_UP    ! Rt  updraft characteristics
+      REAL, DIMENSION(klon,klev) ::  PRV_UP    ! Vapor updraft characteristics
+      REAL, DIMENSION(klon,klev) ::  PU_UP     ! U wind updraft characteristics
+      REAL, DIMENSION(klon,klev) ::  PV_UP     ! V wind updraft characteristics
+      REAL, DIMENSION(klon,klev) ::  PTKE_UP   ! TKE updraft characteristics
+      REAL, DIMENSION(klon,klev) ::  PRC_UP    ! cloud content updraft characteristics
+      REAL, DIMENSION(klon,klev) ::  PRI_UP    ! ice content   updraft characteristics
+      REAL, DIMENSION(klon,klev) ::  PTHV_UP   ! Thv   updraft characteristics
+      REAL, DIMENSION(klon,klev) ::  PW_UP     ! vertical speed updraft characteristics
+      REAL, DIMENSION(klon,klev) ::  PFRAC_UP  ! updraft fraction
+      REAL, DIMENSION(klon,klev) ::  PEMF      ! updraft mass flux
+      REAL, DIMENSION(klon,klev) ::  PDETR     ! updraft detrainment
+      REAL, DIMENSION(klon,klev) ::  PENTR     ! updraft entrainment
+      REAL, DIMENSION(klon,klev) ::  ZTAUFUNC
       INTEGER,DIMENSION(klon) ::IKLCL,IKETL,IKCTL ! level of LCL,ETL and CTL
       ! Values after saturation adjustement
       REAL, DIMENSION(klon,klev) :: t_adj ! Adjusted temperature
@@ -424,20 +425,20 @@ MODULE physiqex_mod
         !PRINT*,'zjulian=',zjulian
   
         ZDZMIN=MINVAL((pphi(:,2:) - pphi(:,1:klev-1))/9.81)
-        CALL INIT_PHYEX(pdtphys, klev+2, ZDZMIN, PHYEX, MISC_LMDZ)
+        CALL INIT_PHYEX(pdtphys, klev, ZDZMIN, PHYEX, MISC_LMDZ)
         CALL FILL_DIMPHYEX(KLON, KLEV, D)
 
         ! Variables SAVEd
-        ALLOCATE(PTKEM(klon,klev+2))
-        ALLOCATE(PSIGS(klon,klev+2))
-        ALLOCATE(PCF_MF(klon,klev+2))
-        ALLOCATE(PWEIGHT_MF_CLOUD(klon,klev+2))
-        ALLOCATE(PRC_MF(klon,klev+2))
-        ALLOCATE(PRI_MF(klon,klev+2))
-        ALLOCATE(PHLC_HCF_MF(klon,klev+2))
-        ALLOCATE(PHLC_HRC_MF(klon,klev+2))
-        ALLOCATE(PHLI_HCF_MF(klon,klev+2))
-        ALLOCATE(PHLI_HRI_MF(klon,klev+2))
+        ALLOCATE(PTKEM(klon,klev))
+        ALLOCATE(PSIGS(klon,klev))
+        ALLOCATE(PCF_MF(klon,klev))
+        ALLOCATE(PWEIGHT_MF_CLOUD(klon,klev))
+        ALLOCATE(PRC_MF(klon,klev))
+        ALLOCATE(PRI_MF(klon,klev))
+        ALLOCATE(PHLC_HCF_MF(klon,klev))
+        ALLOCATE(PHLC_HRC_MF(klon,klev))
+        ALLOCATE(PHLI_HCF_MF(klon,klev))
+        ALLOCATE(PHLI_HRI_MF(klon,klev))
         ALLOCATE(ZQR(klon, klev))
         ALLOCATE(ZQS(klon, klev))
         ALLOCATE(ZQG(klon, klev))
@@ -526,68 +527,58 @@ MODULE physiqex_mod
       ZCEI(:,:) = 0.  ! needed only IF HTURBLEN_CL /= 'NONE' modification of mixing lengh inside clouds
       ZSVT(:,:,:) = 0.
       PWT(:,:) = 0.
-      ZUT(:,2:klev+1) = u(:,:)
-      ZVT(:,2:klev+1) = v(:,:)
+      ZUT(:,:) = u(:,:)
+      ZVT(:,:) = v(:,:)
       !
       !------------------------------------------------------------
-      ! Conversions and extra levels
+      ! Conversions
       !------------------------------------------------------------
-      !TODO check in Meso-NH how values are extrapolated outside of the physical domain
-      zqt(:,2:klev+1) = qx(:,:,1) + qx(:,:,2) + qx(:,:,3)
-      zqt(:,1)=0.
-      zqt(:,klev+2)=0.
+      ! The PHYEX arrays only hold the klev physical levels (no unphysical level under the ground
+      ! nor above the model top)
+      zqt(:,:) = qx(:,:,1) + qx(:,:,2) + qx(:,:,3)
       zqdm(:,:)=1.-zqt(:,:) !equal to 1/(1+rt)
-      ZRX(:,2:klev+1,1) = qx(:,:,1) / zqdm(:,2:klev+1)
-      ZRX(:,2:klev+1,2) = qx(:,:,2) / zqdm(:,2:klev+1)
-      ZRX(:,2:klev+1,4) = qx(:,:,3) / zqdm(:,2:klev+1)
-      ZRX(:,2:klev+1,3) = ZQR(:,:)
-      ZRX(:,2:klev+1,5) = ZQS(:,:)
-      ZRX(:,2:klev+1,6) = ZQG(:,:)
-      DO JRR=1,KRR
-        CALL VERTICAL_EXTEND(ZRX(:,:,JRR),klev)
-      END DO
+      ZRX(:,:,1) = qx(:,:,1) / zqdm(:,:)
+      ZRX(:,:,2) = qx(:,:,2) / zqdm(:,:)
+      ZRX(:,:,4) = qx(:,:,3) / zqdm(:,:)
+      ZRX(:,:,3) = ZQR(:,:)
+      ZRX(:,:,5) = ZQS(:,:)
+      ZRX(:,:,6) = ZQG(:,:)
       !
-      ZEXN(:,2:klev+1) = (pplay(:,:) / PHYEX%CST%XP00) ** (PHYEX%CST%XRD/PHYEX%CST%XCPD)
-      ZTHETA(:,2:klev+1) = t(:,:) / ZEXN(:,2:klev+1)
-      CALL VERTICAL_EXTEND(ZEXN,klev)
-      CALL VERTICAL_EXTEND(ZTHETA,klev)
+      ZEXN(:,:) = (pplay(:,:) / PHYEX%CST%XP00) ** (PHYEX%CST%XRD/PHYEX%CST%XCPD)
+      ZTHETA(:,:) = t(:,:) / ZEXN(:,:)
 
-      !TODO check in Meso-NH how zz_mass and zz_flux are initialized outside of the physical domain
       zs(:) = pphis(:)/PHYEX%CST%XG
-      zz_mass(:,2:klev+1) = pphi(:,:) / PHYEX%CST%XG
-      zz_mass(:,1) = 2*zs-zz_mass(:,2)
-      zz_mass(:,klev+2)=2.*zz_mass(:,klev+1)-zz_mass(:,klev)
+      zz_mass(:,:) = pphi(:,:) / PHYEX%CST%XG
 
-      do k=2, klev+2
+      !zz_flux(:,k) is the altitude of the flux point under the mass point k (ground for k=1)
+      zz_flux(:,1) = zs(:)
+      do k=2, klev
         zz_flux(:,k)=(zz_mass(:,k-1)+zz_mass(:,k))/2.
       enddo
-      zz_flux(:,1)=2*zz_mass(:,1)-zz_flux(:,2)
 
-      !zdzf is the distance between two consecutive flux points (expressed on mass points)
-      do k=1,klev+1
+      !zdzf is the distance between two consecutive flux points (expressed on mass points);
+      !for the last layer, the flux point above the model top is symmetric of zz_flux(:,klev)
+      !with respect to the last mass point
+      do k=1,klev-1
         zdzf(:,k)=zz_flux(:,k+1)-zz_flux(:,k)
       enddo
-      zdzf(:,klev+2)=(zz_mass(:,klev+2)-zz_flux(:,klev+2))*2.
+      zdzf(:,klev)=(zz_mass(:,klev)-zz_flux(:,klev))*2.
 
-      !zdzm distance between two consecutive mass points (expressed on flux points)
-      do k=2,klev+2
+      !zdzm distance between two consecutive mass points (expressed on flux points);
+      !at the ground, the mass point under the ground is symmetric of the first mass point
+      !with respect to the ground
+      zdzm(:,1)=(zz_mass(:,1)-zz_flux(:,1))*2.
+      do k=2,klev
         zdzm(:,k)=zz_mass(:,k)-zz_mass(:,k-1)
       enddo
-      zdzm(:,1)=(zz_mass(:,1)-zz_flux(:,1))*2.
 
-      ZPABST(:,2:klev+1) = pplay(:,:)
-      ZRHOD(:,2:klev+1)=ZPABST(:,2:klev+1)/(t*(PHYEX%CST%XRD+ZRX(:,2:klev+1,1)*PHYEX%CST%XRV))
-      DO k=2,klev+1
+      ZPABST(:,:) = pplay(:,:)
+      ZRHOD(:,:)=ZPABST(:,:)/(t*(PHYEX%CST%XRD+ZRX(:,:,1)*PHYEX%CST%XRV))
+      DO k=1,klev
         PRHODJ(:,k) = ZRHOD(:,k) * (zdzf(:,k)*cell_area(:))
       END DO
       PTHVREF(:,:) = ZTHETA(:,:) * (1. + PHYEX%CST%XRV/PHYEX%CST%XRD * ZRX(:,:,1)) * ZQDM(:,:)
 
-      CALL VERTICAL_EXTEND(ZPABST,klev)
-      CALL VERTICAL_EXTEND(PRHODJ,klev)
-      CALL VERTICAL_EXTEND(ZRHOD,klev)
-      CALL VERTICAL_EXTEND(ZUT,klev)
-      CALL VERTICAL_EXTEND(ZVT,klev)
- 
       !------------------------------------------------------------
       ! Tendencies
       !------------------------------------------------------------
@@ -630,15 +621,14 @@ MODULE physiqex_mod
       !Variables are updated with their adjusted values (to be used by the other parametrisations)
       ZTHETA(:,:)=ZTHETAS(:,:)*pdtphys
       ZRX(:,:,:)=ZRXS(:,:,:)*pdtphys
-      t_adj=ZTHETA(:,2:klev+1)*ZEXN(:,2:klev+1)
-      qv_adj=ZRX(:,2:klev+1,1)*zqdm(:,2:klev+1)
-      ql_adj=ZRX(:,2:klev+1,2)*zqdm(:,2:klev+1)
-      qi_adj=ZRX(:,2:klev+1,4)*zqdm(:,2:klev+1)
-      qr_adj=ZRX(:,2:klev+1,3)*zqdm(:,2:klev+1)
-      qs_adj=ZRX(:,2:klev+1,5)*zqdm(:,2:klev+1)
-      qg_adj=ZRX(:,2:klev+1,6)*zqdm(:,2:klev+1)
-      ZRHOD(:,2:klev+1)=ZPABST(:,2:klev+1)/(t*(PHYEX%CST%XRD+ZRX(:,2:klev+1,1)*PHYEX%CST%XRV))
-      CALL VERTICAL_EXTEND(ZRHOD,klev)
+      t_adj=ZTHETA(:,:)*ZEXN(:,:)
+      qv_adj=ZRX(:,:,1)*zqdm(:,:)
+      ql_adj=ZRX(:,:,2)*zqdm(:,:)
+      qi_adj=ZRX(:,:,4)*zqdm(:,:)
+      qr_adj=ZRX(:,:,3)*zqdm(:,:)
+      qs_adj=ZRX(:,:,5)*zqdm(:,:)
+      qg_adj=ZRX(:,:,6)*zqdm(:,:)
+      ZRHOD(:,:)=ZPABST(:,:)/(t*(PHYEX%CST%XRD+ZRX(:,:,1)*PHYEX%CST%XRV))
       !
 
 ! ==========================================================================================================
@@ -988,7 +978,7 @@ MODULE physiqex_mod
          ! tsoil_out = tsoil with the vertical dimension of atmosphere outputs
 
          ! Computing the turbulent fluxes Fqx = rho w'x' = rho (kappa/ln(z/z0x))^2 [ x_surface - x ]. Upward
-         call soil_fluxes(klon,tsrf,qsats,pphi(:,1)/rg,ZRHOD(:,2),u(:,1),v(:,1),t(:,1),qx(:,1,1),fluxu,fluxv,fluxt,fluxq)
+         call soil_fluxes(klon,tsrf,qsats,pphi(:,1)/rg,ZRHOD(:,1),u(:,1),v(:,1),t(:,1),qx(:,1,1),fluxu,fluxv,fluxt,fluxq)
          sensible(:)=fluxt(:)*PHYEX%CST%XCPD
          latent(:)=fluxq(:)*PHYEX%CST%XLVTT
    ENDIF
@@ -1013,7 +1003,7 @@ MODULE physiqex_mod
                 &KRR=KRR, KRRL=KRRL, KRRI=KRRI, KSV=KSV,                                                        &
                 &ONOMIXLG=MISC_LMDZ%ONOMIXLG,KSV_LGBEG=MISC_LMDZ%KSV_LGBEG,KSV_LGEND=MISC_LMDZ%KSV_LGEND,    &
                 &PTSTEP=pdtphys,                                                                                &
-                &PDZZ=zdzm(:,:),PZZ=zz_mass(:,:),                                                               &
+                &PDZZ=zdzm(:,:),PZZ=zz_flux(:,:),                                                               &
                 &PRHODJ=PRHODJ(:,:),PRHODREF=ZRHOD(:,:),                                                        &
                 &PPABSM=ZPABST(:,:),PEXNM=ZEXN(:,:),                                                            &
                 &PSFTH=PSFTH(:),PSFRV=PSFRV(:),                                                                 &
@@ -1033,8 +1023,8 @@ MODULE physiqex_mod
                 &KKLCL=IKLCL(:),KKETL=IKETL(:),KKCTL=IKCTL(:),PDX=1000.0,PDY=1000.0,KBUDGETS=MISC_LMDZ%NBUDGET )
 
    ! Add tendencies of shallow to total physics tendency
-   d_u(:,1:klev) = d_u(:,1:klev) + PDUDT_MF(:,2:klev+1)
-   d_v(:,1:klev) = d_v(:,1:klev) + PDVDT_MF(:,2:klev+1) 
+   d_u(:,1:klev) = d_u(:,1:klev) + PDUDT_MF(:,:)
+   d_v(:,1:klev) = d_v(:,1:klev) + PDVDT_MF(:,:)
    ZRXS(:,:,1)=ZRXS(:,:,1)+PDRTDT_MF(:,:)
    ZTHETAS(:,:)=ZTHETAS(:,:)+PDTHLDT_MF(:,:)
    ZTKES(:,:) = ZTKES(:,:)+PDTKEDT_MF(:,:)
@@ -1087,8 +1077,8 @@ MODULE physiqex_mod
    ZTHETAS(:,:) = ZRTHS(:,:) / PRHODJ(:,:)
    ZTKES(:,:) = ZRTKES(:,:) / PRHODJ(:,:)
    ! Add tendencies of turb to total physics tendency
-   d_u(:,1:klev) = d_u(:,1:klev) + ZRUS(:,2:klev+1)/PRHODJ(:,2:klev+1)
-   d_v(:,1:klev) = d_v(:,1:klev) + ZRVS(:,2:klev+1)/PRHODJ(:,2:klev+1)
+   d_u(:,1:klev) = d_u(:,1:klev) + ZRUS(:,:)/PRHODJ(:,:)
+   d_v(:,1:klev) = d_v(:,1:klev) + ZRVS(:,:)/PRHODJ(:,:)
    IF(PHYEX%PARAM_MFSHALLN%CMF_CLOUD=='STAT') THEN
       PSIGS(:,:)=SQRT(PSIGS(:,:)**2 + PSIGMF(:,:)**2)
    ENDIF
@@ -1119,22 +1109,22 @@ MODULE physiqex_mod
 ! Tendencies and time evolution (values for next time step)
 !------------------------------------------------------------
    ! Tendencies, mixing ratio -> specific
-   d_qx(:,1:klev,1)=d_qx(:,1:klev,1) + (ZRXS(:,2:klev+1,1)-ZRXS0(:,2:klev+1,1))*ZQDM(:,2:klev+1)
-   d_qx(:,1:klev,2)=d_qx(:,1:klev,2) + (ZRXS(:,2:klev+1,2)-ZRXS0(:,2:klev+1,2))*ZQDM(:,2:klev+1)
-   d_qx(:,1:klev,3)=d_qx(:,1:klev,3) + (ZRXS(:,2:klev+1,4)-ZRXS0(:,2:klev+1,4))*ZQDM(:,2:klev+1)
-   d_qr(:,1:klev)=d_qr(:,1:klev) + (ZRXS(:,2:klev+1,3)-ZRXS0(:,2:klev+1,3))*ZQDM(:,2:klev+1)
-   d_qs(:,1:klev)=d_qs(:,1:klev) + (ZRXS(:,2:klev+1,5)-ZRXS0(:,2:klev+1,5))*ZQDM(:,2:klev+1)
-   d_qg(:,1:klev)=d_qg(:,1:klev) + (ZRXS(:,2:klev+1,6)-ZRXS0(:,2:klev+1,6))*ZQDM(:,2:klev+1)
+   d_qx(:,1:klev,1)=d_qx(:,1:klev,1) + (ZRXS(:,:,1)-ZRXS0(:,:,1))*ZQDM(:,:)
+   d_qx(:,1:klev,2)=d_qx(:,1:klev,2) + (ZRXS(:,:,2)-ZRXS0(:,:,2))*ZQDM(:,:)
+   d_qx(:,1:klev,3)=d_qx(:,1:klev,3) + (ZRXS(:,:,4)-ZRXS0(:,:,4))*ZQDM(:,:)
+   d_qr(:,1:klev)=d_qr(:,1:klev) + (ZRXS(:,:,3)-ZRXS0(:,:,3))*ZQDM(:,:)
+   d_qs(:,1:klev)=d_qs(:,1:klev) + (ZRXS(:,:,5)-ZRXS0(:,:,5))*ZQDM(:,:)
+   d_qg(:,1:klev)=d_qg(:,1:klev) + (ZRXS(:,:,6)-ZRXS0(:,:,6))*ZQDM(:,:)
    ! Tendency, theta -> T
-   d_t(:,1:klev)=d_t(:,1:klev) + (zthetas(:,2:klev+1)-zthetas0(:,2:klev+1))*ZEXN(:,2:klev+1)
+   d_t(:,1:klev)=d_t(:,1:klev) + (zthetas(:,:)-zthetas0(:,:))*ZEXN(:,:)
    ! TKE
-   d_tke(:,1:klev)=d_tke(:,1:klev) + (ZTKES(:,2:klev+1) - ZTKES0(:,2:klev+1))
+   d_tke(:,1:klev)=d_tke(:,1:klev) + (ZTKES(:,:) - ZTKES0(:,:))
 
    !Time evolution
    ZQR(:,:)=ZQR(:,:)+d_qr(:,:)*pdtphys
    ZQS(:,:)=ZQS(:,:)+d_qs(:,:)*pdtphys
    ZQG(:,:)=ZQG(:,:)+d_qg(:,:)*pdtphys
-   PTKEM(:,2:klev+1)=PTKEM(:,2:klev+1)+d_tke(:,:)*pdtphys
+   PTKEM(:,:)=PTKEM(:,:)+d_tke(:,:)*pdtphys
 
 !
 ! ===================================================================================================================
@@ -1147,8 +1137,8 @@ MODULE physiqex_mod
    IF ( mod(itap,iecri) == 1 .or. iecri == 1 ) THEN
         PRINT*,'ECRITURE ITAP= AAA',itap
         call output_physiqex(debut,zjulian,pdtphys_,presnivs,paprs,u,v,t,qx,ZCLDFR,ZQR,ZQS,ZQG,PTKEM,ZTHETA)
-  call iophys_ecrit('dqmf',klev,'MF Hum tend',' ',PDRTDT_MF(:,2:klev+1))
-  call iophys_ecrit('dtmf',klev,'MF temp tend',' ',PDTHLDT_MF(:,2:klev+1))
+  call iophys_ecrit('dqmf',klev,'MF Hum tend',' ',PDRTDT_MF(:,:))
+  call iophys_ecrit('dtmf',klev,'MF temp tend',' ',PDTHLDT_MF(:,:))
         call iophys_ecrit('tsrf',       1,'tsrf',       ' ',tsrf)
         call iophys_ecrit('capcal',     1,'capcal',     ' ',capcal)
         call iophys_ecrit('swdnsrf',    1,'swdnsrf',    ' ',swdnsrf)
@@ -1178,15 +1168,5 @@ MODULE physiqex_mod
 
 
   end subroutine physiqex
-  !
-  SUBROUTINE VERTICAL_EXTEND(PX,KLEV)
-
-  ! fill extra vetical levels to fit MNH interface
-
-        REAL, DIMENSION(:,:),   INTENT(INOUT)   :: PX
-        INTEGER, INTENT(IN) :: KLEV
-        PX(:,1     )= PX(:,2)
-        PX(:,KLEV+2)= PX(:,KLEV+1)
-  END SUBROUTINE VERTICAL_EXTEND
 
 END MODULE physiqex_mod
